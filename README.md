@@ -8,7 +8,7 @@
 
 ```mermaid
 graph TD
-    subgraph Frontend [瀏覽器前端 (HTML / CSS / JS)]
+    subgraph Frontend ["瀏覽器前端 (HTML / CSS / JS)"]
         UI[使用者介面]
         CloudMode[雲端檢視模式]
         LocalMode[本地檢視模式]
@@ -16,7 +16,7 @@ graph TD
         UI --> LocalMode
     end
 
-    subgraph Backend [後端服務 (Node.js & Express)]
+    subgraph Backend ["後端服務 (Node.js & Express)"]
         API[API 路由端點]
         Proxy[縮圖代理服務]
         DownloadScheduler[多執行緒下載排程器]
@@ -29,7 +29,7 @@ graph TD
         API --> DBHelper
     end
 
-    subgraph AIEngine [AI 辨識引擎 (Python)]
+    subgraph AIEngine ["AI 辨識引擎 (Python)"]
         PyScript[recognize.py]
         FaceRec[face_recognition / dlib]
         Pillow[Pillow 影像處理]
@@ -38,10 +38,10 @@ graph TD
         PyScript --> Pillow
     end
 
-    subgraph External [外部資源 & 本地儲存]
-        GDrive[(Google Drive 雲端相簿)]
-        LocalFolder[(本地備份路徑)]
-        RefFolder[(主角參考照片資料夾)]
+    subgraph External ["外部資源 & 本地儲存"]
+        GDrive[("Google Drive 雲端相簿")]
+        LocalFolder[("本地備份路徑")]
+        RefFolder[("主角參考照片資料夾")]
     end
 
     %% Frontend to Backend
