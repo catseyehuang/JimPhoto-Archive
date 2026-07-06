@@ -1846,6 +1846,13 @@ function pollBackupStatus(taskId) {
         elBackupCurrentFile.textContent = '備份已手動中止。';
         if (elBackupRunningActions) elBackupRunningActions.classList.add('hidden');
         elBackupDoneActions.classList.remove('hidden');
+      } else if (data.status === 'failed') {
+        clearInterval(backupPollInterval);
+        backupPollInterval = null;
+        currentBackupTaskId = null;
+        elBackupCurrentFile.textContent = '備份因多次下載失敗已自動中止，請等候片刻再試。';
+        if (elBackupRunningActions) elBackupRunningActions.classList.add('hidden');
+        elBackupDoneActions.classList.remove('hidden');
       }
     } catch (err) {
       appendLog(`更新進度時連線失敗: ${err.message}`);

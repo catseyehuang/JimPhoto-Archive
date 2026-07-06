@@ -858,9 +858,16 @@ app.get('/api/proxy-thumbnail', async (req, res) => {
 
     const semData = loadSemesterData(semesterName);
     const folder = semData.folders.find(f => f.id === folderId);
-    const image = folder ? folder.images.find(img => img.id === fileId) : null;
+    let image = folder ? folder.images.find(img => img.id === fileId) : null;
+    let isVideoFile = false;
+    if (!image && folder && folder.videos) {
+      image = folder.videos.find(vid => vid.id === fileId);
+      if (image) {
+        isVideoFile = true;
+      }
+    }
     if (!image) {
-      return res.status(404).send('Image not found');
+      return res.status(404).send('Image or video not found');
     }
 
     // Serve local backup file directly if it exists to save bandwidth and handle offline/archived states
@@ -893,7 +900,14 @@ app.get('/api/proxy-thumbnail', async (req, res) => {
           await runSerialized(semesterName, async () => {
             const freshSemData = loadSemesterData(semesterName);
             const freshFolder = freshSemData.folders.find(f => f.id === folderId);
-            const freshImage = freshFolder ? freshFolder.images.find(img => img.id === fileId) : null;
+            let freshImage = null;
+            if (freshFolder) {
+              if (isVideoFile) {
+                freshImage = freshFolder.videos ? freshFolder.videos.find(vid => vid.id === fileId) : null;
+              } else {
+                freshImage = freshFolder.images ? freshFolder.images.find(img => img.id === fileId) : null;
+              }
+            }
             if (freshImage) {
               freshImage.thumbnailLink = freshLink;
               saveSemesterData(semesterName, freshSemData);
@@ -1194,9 +1208,18 @@ app.post('/api/backup', async (req, res) => {
       fs.mkdirSync(baseBackupDir, { recursive: true });
     }
 
+    let consecutiveFailures = 0;
+    const MAX_CONSECUTIVE_FAILURES = 3;
+
     for (const file of filesToDownload) {
       if (task.status === 'cancelled') {
         log(`備份已被使用者手動中止`);
+        break;
+      }
+
+      if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+        log(`[自動中止] 偵測到連續 ${MAX_CONSECUTIVE_FAILURES} 個檔案下載失敗（可能已達 Google 雲端硬碟流量限制或 API 額度上限）。為避免頻繁請求，系統已自動中止下載，請等候片刻再試。`);
+        task.status = 'failed';
         break;
       }
 
@@ -1297,24 +1320,29 @@ app.post('/api/backup', async (req, res) => {
           task.progress = Math.round((task.downloadedCount + task.failedCount) / task.totalFiles * 100);
           log(`成功下載: ${file.fileName}`);
           downloadSuccess = true;
+          consecutiveFailures = 0; // 重設連續失敗計數
         } catch (err) {
           console.error(`Download attempt ${attempt} failed for ${file.fileName}:`, err.message);
           if (attempt >= maxAttempts) {
             task.failedCount++;
             task.progress = Math.round((task.downloadedCount + task.failedCount) / task.totalFiles * 100);
             log(`下載失敗: ${file.fileName} - 錯誤: ${err.message}`);
+            consecutiveFailures++; // 累加連續失敗計數
           }
         }
       }
     }
 
-    if (task.status !== 'cancelled') {
+    if (task.status === 'failed') {
+      task.currentFile = '';
+      log(`備份因多次下載失敗已自動中止。`);
+    } else if (task.status === 'cancelled') {
+      task.currentFile = '';
+      log(`備份已手動中止。`);
+    } else {
       task.status = 'completed';
       task.currentFile = '';
       log(`備份完成！成功: ${task.downloadedCount}，失敗: ${task.failedCount}`);
-    } else {
-      task.currentFile = '';
-      log(`備份已手動中止。`);
     }
   })();
 
