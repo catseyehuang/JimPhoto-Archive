@@ -1,0 +1,14 @@
+{
+  "geminiApiKey": "YOUR_GEMINI_API_KEY",
+  "googleApiKey": "YOUR_GOOGLE_DRIVE_API_KEY",
+  "backupPath": "/path/to/local/backup/directory",
+  "jimReferenceFolderId": "/path/to/reference/photos/folder",
+  "testFolderId": "",
+  "semesters": [
+    {
+      "id": "GOOGLE_DRIVE_FOLDER_ID_1",
+      "name": "學期名稱 1",
+      "filename": "semester_1"
+    }
+  ]
+}

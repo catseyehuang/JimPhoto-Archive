@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jim 的學校相簿備份小助手 🎒✨</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Noto+Sans+TC:wght@300..700&display=swap"
+    rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <!-- Cute Cloud Backgrounds -->
+  <div class="decorations">
+    <div class="cloud cloud-1">☁️</div>
+    <div class="cloud cloud-2">☁️</div>
+    <div class="star star-1">⭐</div>
+    <div class="star star-2">✨</div>
+  </div>
+
+  <header class="app-header">
+    <div class="header-content">
+      <div class="logo-area">
+        <span class="logo-emoji">🎒</span>
+        <div>
+          <h1>Jim 的相簿備份小助手</h1>
+          <p class="subtitle">自動標記 • 備份回憶 • 溫馨整理 ✨</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-settings" class="btn btn-secondary">
+          <i data-lucide="settings"></i> 設定助手
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-container"
+    style="max-width: 1400px; width: calc(100% - 40px); margin: 20px auto 30px; display: flex; flex-direction: column;">
+    
+    <!-- Tab Navigation -->
+    <div class="tabs-container">
+      <button id="tab-cloud" class="tab-btn active">
+        <i data-lucide="cloud"></i> 雲端模式
+      </button>
+      <button id="tab-local" class="tab-btn">
+        <i data-lucide="hard-drive"></i> 本地模式
+      </button>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Left Panel: Control & Summary -->
+      <section class="control-panel">
+        <!-- Semester Selector Card -->
+        <div class="card semester-card">
+          <div class="card-header">
+            <h3><i data-lucide="calendar"></i> 選擇學期</h3>
+          </div>
+          <div class="card-body" style="display: flex; flex-direction: column; gap: 8px;">
+            <select id="select-semester" class="select-cute" style="width: 100%; font-size: 1.05rem;">
+              <!-- Options loaded dynamically -->
+            </select>
+            <a id="semester-drive-link" href="#" target="_blank" class="drive-link" style="display: none; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--primary-color); font-weight: 700; text-decoration: none; margin-top: 4px;">
+              <i data-lucide="external-link" style="width: 14px; height: 14px;"></i> 開啟 Google Drive 雲端相簿
+            </a>
+          </div>
+        </div>
+
+        <!-- Archive Warning Alert (hidden by default) -->
+        <div id="archive-alert" class="hidden" style="margin-bottom: 16px; background-color: #FEF3C7; border: 2px solid #F59E0B; border-radius: var(--radius-md); padding: 12px; color: #B45309; font-size: 0.92rem; line-height: 1.5; display: flex; flex-direction: column; gap: 8px;">
+          <p style="margin: 0; font-weight: 700; display: flex; align-items: center; gap: 6px;">
+            <i data-lucide="alert-triangle" style="width: 16px; height: 16px;"></i> 唯讀封存模式
+          </p>
+          <p style="margin: 0;">此學期的雲端相簿已被移除。系統已將快取防護封存，您仍可在此或切換至「本地模式」檢視已備份的照片，但無法再掃描或下載新照片。</p>
+          <div>
+            <button id="btn-force-scan" class="btn btn-warning btn-small" style="font-weight: 700; display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; font-size: 0.8rem; border: 1px solid #D97706; background-color: #FFFBEB; color: #B45309; cursor: pointer; border-radius: var(--radius-sm);">
+              <i data-lucide="unlock" style="width: 14px; height: 14px;"></i> 解除封存並重新嘗試連線
+            </button>
+          </div>
+        </div>
+
+        <!-- Scan Cloud Card (renamed to 啟動流程) -->
+        <div class="card control-card">
+          <div class="card-header">
+            <h3><i data-lucide="play-circle"></i> 啟動流程</h3>
+          </div>
+          <div class="card-body" style="display: flex; flex-direction: column; gap: 12px;">
+            <button id="btn-scan" class="btn btn-primary btn-block"
+              style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 1.05rem; padding: 12px;">
+              <i data-lucide="scan"></i> 掃描雲端相簿
+            </button>
+            <button id="btn-ai-analyze-all" class="btn btn-primary btn-block"
+              style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 1.05rem; padding: 12px;"
+              disabled>
+              <i data-lucide="cpu"></i> 一鍵全部辨識
+            </button>
+            <button id="btn-backup-all" class="btn btn-primary btn-block"
+              style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 1.05rem; padding: 12px;"
+              disabled>
+              <i data-lucide="download"></i> 一鍵全部備份
+            </button>
+
+            <!-- Local Mode Info Box -->
+            <div id="local-mode-info" class="hidden" style="font-size: 0.95rem; color: var(--text-muted); line-height: 1.5; padding: 4px;">
+              <p style="margin: 0;">已載入本地備份相簿。在此模式下，您可以直接檢視已成功下載至您電腦中的學期照片與影片。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Panel: Folders & Photos Browser -->
+      <section class="browser-panel">
+        <!-- Browser Header -->
+        <div class="browser-header" style="display: flex; flex-direction: column; gap: 16px; padding: 20px;">
+          <!-- Row 1: Folder Selection (Left) and Analyze Button (Right) -->
+          <div
+            style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; width: 100%;">
+            <!-- Left Side: Folder Selector -->
+            <div class="folder-selector-container"
+              style="display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 280px;">
+              <!-- 3.2 已讀取雲端共 xx 個活動 (移到活動資料夾下拉選單的上方) -->
+              <div class="status-indicator" id="scan-status-info"
+                style="margin: 0; padding: 0; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.9rem;">
+                <span class="status-dot dot-gray"></span>
+                <span class="status-text">未掃描此學期資料</span>
+              </div>
+
+              <div class="folder-selector-wrap" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <label for="subfolder-select"
+                  style="font-weight: 700; color: var(--primary-dark); display: flex; align-items: center; gap: 4px; white-space: nowrap;">
+                  <i data-lucide="folder"></i> 活動資料夾：
+                </label>
+                <select id="subfolder-select" class="select-cute" style="width: 100%; max-width: 350px; margin-right: 8px;">
+                  <option value="all">載入中...</option>
+                </select>
+                <!-- Folder statistics size badge -->
+                <span id="folder-stats-info" class="hidden" style="font-size: 0.9rem; font-weight: 700; color: var(--primary-dark); white-space: nowrap; background: #e0f2fe; padding: 4px 10px; border-radius: 12px; border: 1px solid #bae6fd;">
+                  <!-- Dynamically populated -->
+                </span>
+              </div>
+            </div>
+
+            <!-- Right Side: Action Button -->
+            <div id="ai-analyze-btn-container" style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
+              <button id="btn-ai-analyze" class="btn btn-primary"
+                style="min-width: 200px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 1rem; padding: 12px 24px;"
+                disabled>
+                <i data-lucide="cpu"></i> 啟動全部辨識
+              </button>
+            </div>
+          </div>
+
+
+          <!-- Divider line -->
+          <hr id="browser-header-divider" style="border: 0; border-top: 1px solid #BAE6FD; margin: 4px 0; width: 100%;">
+
+          <!-- Row 2: Filters -->
+          <div id="filters-row-container"
+            style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; width: 100%;">
+            <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+              <label id="select-all-wrap" class="download-checkbox-label hidden"
+                style="font-size: 0.9rem; font-weight: 700; color: var(--primary-dark); cursor: pointer; display: flex; align-items: center; gap: 6px; user-select: none;">
+                <input type="checkbox" id="checkbox-select-all">
+                <span class="checkbox-visual"></span>
+                <span>全選下載</span>
+              </label>
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <div style="font-size: 0.9rem; font-weight: 700; color: var(--primary-dark); white-space: nowrap;">
+                相片篩選：
+              </div>
+              <div class="filters-bar" style="margin: 0;">
+                <button class="filter-btn" data-filter="pending">⏳ 待辨識 (<span id="count-pending">0</span>)</button>
+                <button class="filter-btn active" data-filter="all">全部 (<span id="count-all">0</span>)</button>
+                <button class="filter-btn" data-filter="jim">✨ Jim (<span id="count-jim">0</span>)</button>
+                <button class="filter-btn" data-filter="video">🎥 影片 (<span id="count-video">0</span>)</button>
+                <button class="filter-btn" data-filter="no-jim">👤 其他 (<span id="count-no-jim">0</span>)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Semester Summary Card -->
+        <div id="semester-summary-container" style="margin: 0 0 20px 0; display: none;">
+          <div class="card summary-card" style="margin: 0;">
+            <div class="card-header" style="padding: 12px 20px; display: flex; align-items: center; gap: 8px;">
+              <h3
+                style="margin: 0; display: flex; align-items: center; gap: 6px; font-size: 1.1rem; color: var(--primary-dark); font-weight: 700;">
+                <i data-lucide="sparkles" style="color: var(--accent-color);"></i> 本學期活動總結
+              </h3>
+            </div>
+            <div class="card-body" id="semester-summary">
+              尚未掃描此學期，請點擊左側「掃描雲端相簿」開啟精彩回憶！
+            </div>
+          </div>
+        </div>
+
+        <!-- Photos Grid -->
+        <div id="photos-grid" class="photos-grid">
+          <div class="empty-grid-message">
+            <i data-lucide="image-off" class="empty-icon"></i>
+            <p>請先在左側點選「掃描雲端相簿」以讀取照片</p>
+          </div>
+        </div>
+
+        <!-- 6. 備份到我的空間 (當辨識完成後，出現在右側的最下方，包裝在備份欄) -->
+        <div id="backup-action-bar" class="backup-action-bar hidden">
+          <div
+            style="margin-right: auto; color: var(--primary-dark); font-weight: 700; font-size: 0.95rem; display: flex; align-items: center; gap: 6px;">
+            <i data-lucide="check-circle" style="color: var(--success-color);"></i> 已準備就緒，點擊右方按鈕開始備份照片！✨
+          </div>
+          <button id="btn-backup-start" class="btn btn-success"
+            style="padding: 12px 24px; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">
+            <i data-lucide="download"></i> 備份到我的空間
+          </button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Settings Dialog (Modal) -->
+  <div id="settings-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2><i data-lucide="settings"></i> 助手設定</h2>
+        <button id="btn-close-settings" class="btn-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="config-form">
+          <div class="form-group">
+            <label for="googleApiKey">Google Drive API Key</label>
+            <input type="password" id="googleApiKey" required placeholder="請貼上您的 Google API 金鑰">
+          </div>
+          <div class="form-group">
+            <label for="geminiApiKey">Gemini API Key</label>
+            <input type="password" id="geminiApiKey" required placeholder="請貼上您的 Gemini API 金鑰">
+          </div>
+          <div class="form-group">
+            <label for="jimReferenceFolderId">Jim 參考照片資料夾 ID 或 本地目錄路徑</label>
+            <input type="text" id="jimReferenceFolderId" required
+              placeholder="例如: 1a2b3c... 或 /Users/macintosh/Pictures/Jim">
+            <span class="help-text">提供包含 Jim 數張照片的本機照片目錄路徑。</span>
+          </div>
+          <div class="form-group">
+            <label for="backupPath">本地備份總路徑</label>
+            <input type="text" id="backupPath" required placeholder="例如: /Users/username/Desktop/JimPhoto">
+            <span class="help-text">照片與影片會依學期下載至此路徑下，並保留原有活動目錄。</span>
+          </div>
+
+          <div class="modal-actions">
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+              <i data-lucide="save"></i> 儲存設定
+            </button>
+          </div>
+        </form>
+
+        <!-- Divider line -->
+        <hr style="border: 0; border-top: 2px solid #E2E8F0; margin: 20px 0; width: 100%;">
+
+        <!-- Reference Photos Preview Section -->
+        <div class="ref-section">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h3 style="font-size: 1.1rem; color: var(--primary-dark); margin: 0; display: flex; align-items: center; gap: 6px;">
+              <i data-lucide="smile"></i> Jim 參考照片
+            </h3>
+            <button type="button" id="btn-sync-ref" class="btn btn-secondary"
+              style="padding: 6px 12px; font-size: 0.85rem; margin: 0; display: flex; align-items: center; gap: 4px; border-radius: 12px;">
+              <i data-lucide="refresh-cw"></i> 同步參考照片
+            </button>
+          </div>
+          <div id="ref-preview-grid" class="ref-grid">
+            <div class="empty-ref-grid">尚未同步參考照片</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backup Progress Overlay Modal -->
+  <div id="backup-modal" class="modal">
+    <div class="modal-content backup-modal-content">
+      <h2><i data-lucide="download-cloud" class="icon-bounce"></i> 正在進行本地備份...</h2>
+      <div class="backup-progress-info">
+        <div class="progress-bar-bg progress-bar-large">
+          <div id="backup-progress-fill" class="progress-bar-fill progress-bar-success" style="width: 0%"></div>
+        </div>
+        <div class="backup-stats-row">
+          <span id="backup-progress-percent">0%</span>
+          <span id="backup-progress-count">0 / 0</span>
+        </div>
+        <div id="backup-current-file" class="backup-current-file">下載中...</div>
+      </div>
+      <div class="backup-log-box" id="backup-log-box">
+        <!-- Live logs will be added here -->
+      </div>
+      <div class="modal-actions text-center" id="backup-running-actions" style="margin-top: 15px;">
+        <button id="btn-cancel-backup" class="btn btn-danger">中止備份</button>
+      </div>
+      <div class="modal-actions text-center hidden" id="backup-done-actions">
+        <button id="btn-close-backup" class="btn btn-success">太棒了，完成！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Progress Overlay Modal -->
+  <div id="ai-progress-container" class="modal">
+    <div class="modal-content backup-modal-content">
+      <h2><i data-lucide="cpu" class="icon-bounce" style="color: var(--primary-color);"></i> 正在進行人臉辨識...</h2>
+      <p style="font-size: 0.95rem; color: var(--text-muted); margin-bottom: 20px;">AI 正在分析相片，請勿關閉或離開此頁面以確保辨識程序完成。</p>
+      
+      <div class="backup-progress-info">
+        <div class="progress-bar-bg progress-bar-large">
+          <div id="ai-progress-fill" class="progress-bar-fill" style="width: 0%; background: var(--primary-color);"></div>
+        </div>
+        <div class="backup-stats-row">
+          <span id="ai-progress-text">0 / 0 (0%)</span>
+        </div>
+        <div id="ai-current-file" class="backup-current-file">準備中...</div>
+      </div>
+      <div class="modal-actions text-center" style="margin-top: 15px;">
+        <button id="btn-cancel-ai" class="btn btn-danger">中止辨識</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal for Photo Zoom -->
+  <div id="lightbox" class="lightbox">
+    <span class="lightbox-close">&times;</span>
+    <img class="lightbox-content" id="lightbox-img" style="display: none;">
+    <video class="lightbox-content" id="lightbox-video" controls style="display: none; max-width: 90%; max-height: 80vh; border-radius: var(--radius-md); outline: none;"></video>
+    <div id="lightbox-caption"></div>
+  </div>
+
+  <footer class="app-footer">
+    <p>做為父母為孩子留下的溫馨紀念簿 💙 用 AI 串起每分每秒的成長瞬間</p>
+  </footer>
+
+  <!-- Custom Alert Modal -->
+  <div id="custom-alert-overlay" class="custom-alert-overlay">
+    <div class="custom-alert-box">
+      <div id="custom-alert-icon" class="custom-alert-icon"></div>
+      <div id="custom-alert-title" class="custom-alert-title"></div>
+      <div id="custom-alert-message" class="custom-alert-message"></div>
+      <div class="custom-alert-buttons">
+        <button id="custom-alert-cancel-btn" class="custom-alert-btn cancel" style="display: none;">取消</button>
+        <button id="custom-alert-btn" class="custom-alert-btn">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
