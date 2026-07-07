@@ -842,6 +842,40 @@ app.get('/api/local-semester-data/:semesterId', (req, res) => {
   }
 });
 
+// Trigger comparison of cloud vs local backup files
+app.post('/api/backup/compare', (req, res) => {
+  const { semesterId } = req.body;
+  if (!semesterId) {
+    return res.status(400).json({ error: 'Missing semesterId' });
+  }
+
+  const config = loadConfig();
+  const semester = config.semesters.find(s => s.id === semesterId);
+  if (!semester) {
+    return res.status(404).json({ error: 'Semester not found' });
+  }
+
+  try {
+    const { runComparison } = require('./compare_backup');
+    const result = runComparison(semester.name);
+    if (!result) {
+      return res.status(500).json({ error: 'Comparison failed to run' });
+    }
+    
+    // Read the report file to return it to the client
+    const reportText = fs.readFileSync(result.reportPath, 'utf-8');
+    res.json({
+      success: true,
+      reportPath: result.reportPath,
+      summary: result.summary,
+      reportText
+    });
+  } catch (err) {
+    console.error('Error running comparison:', err.message);
+    res.status(500).json({ error: `比對執行出錯: ${err.message}` });
+  }
+});
+
 // Proxy thumbnail requests to avoid 403 expired links and bypass client CORS
 app.get('/api/proxy-thumbnail', async (req, res) => {
   const { semesterName, folderId, fileId, size } = req.query;

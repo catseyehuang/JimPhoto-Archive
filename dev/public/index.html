@@ -110,7 +110,10 @@
 
             <!-- Local Mode Info Box -->
             <div id="local-mode-info" class="hidden" style="font-size: 0.95rem; color: var(--text-muted); line-height: 1.5; padding: 4px;">
-              <p style="margin: 0;">已載入本地備份相簿。在此模式下，您可以直接檢視已成功下載至您電腦中的學期照片與影片。</p>
+              <p style="margin: 0 0 10px 0;">已載入本地備份相簿。在此模式下，您可以直接檢視已成功下載至您電腦中的學期照片與影片。</p>
+              <button id="btn-compare-backup" class="btn btn-primary btn-block" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.95rem; padding: 8px 12px; background: var(--primary-color); color: white;">
+                <i data-lucide="arrow-left-right"></i> 比對備份差異 (在終端機顯示)
+              </button>
             </div>
           </div>
         </div>
@@ -183,6 +186,7 @@
                 <button class="filter-btn" data-filter="jim">✨ Jim (<span id="count-jim">0</span>)</button>
                 <button class="filter-btn" data-filter="video">🎥 影片 (<span id="count-video">0</span>)</button>
                 <button class="filter-btn" data-filter="no-jim">👤 其他 (<span id="count-no-jim">0</span>)</button>
+                <button class="filter-btn" data-filter="not-downloaded">📥 尚未備份 (<span id="count-not-downloaded">0</span>)</button>
               </div>
             </div>
           </div>
@@ -352,6 +356,20 @@
       <div class="custom-alert-buttons">
         <button id="custom-alert-cancel-btn" class="custom-alert-btn cancel" style="display: none;">取消</button>
         <button id="custom-alert-btn" class="custom-alert-btn">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compare Report Modal -->
+  <div id="compare-modal" class="modal">
+    <div class="modal-content backup-modal-content" style="max-width: 800px; width: 90%;">
+      <h2><i data-lucide="arrow-left-right" style="color: var(--primary-color);"></i> 備份差異比對報告</h2>
+      <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 15px;">已執行比對腳本。比對結果已輸出至終端機，並儲存至本機檔案 <code style="background:#e0f2fe; padding:2px 4px; border-radius:4px; color:var(--primary-dark)">compare_report.txt</code> 中。</p>
+      <div class="backup-log-box" id="compare-log-box" style="height: 350px; font-family: monospace; font-size: 0.85rem; text-align: left; background: #0f172a; color: #10b981; white-space: pre-wrap; overflow-y: auto;">
+        <!-- Report text will go here -->
+      </div>
+      <div class="modal-actions text-center" style="margin-top: 15px;">
+        <button id="btn-close-compare" class="btn btn-success">關閉</button>
       </div>
     </div>
   </div>

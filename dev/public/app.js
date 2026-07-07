@@ -142,6 +142,11 @@ const elBackupDoneActions = document.getElementById('backup-done-actions');
 const elBtnCloseBackup = document.getElementById('btn-close-backup');
 const elBtnCancelAi = document.getElementById('btn-cancel-ai');
 
+const elCompareModal = document.getElementById('compare-modal');
+const elCompareLogBox = document.getElementById('compare-log-box');
+const elBtnCompareBackup = document.getElementById('btn-compare-backup');
+const elBtnCloseCompare = document.getElementById('btn-close-compare');
+
 const elLightbox = document.getElementById('lightbox');
 const elLightboxImg = document.getElementById('lightbox-img');
 const elLightboxCaption = document.getElementById('lightbox-caption');
@@ -493,6 +498,54 @@ function setupEventListeners() {
       e.returnValue = '有背景備份或辨識作業正在進行中，確定要離開嗎？';
     }
   });
+
+  // Compare Backup Button Click
+  if (elBtnCompareBackup) {
+    elBtnCompareBackup.addEventListener('click', async () => {
+      if (currentSemesterIndex === null || !config.semesters[currentSemesterIndex]) return;
+      const semesterId = config.semesters[currentSemesterIndex].id;
+      elBtnCompareBackup.disabled = true;
+      elBtnCompareBackup.innerHTML = '<i data-lucide="loader-2" class="icon-spin"></i> 正在比對中...';
+      if (window.lucide) window.lucide.createIcons();
+
+      try {
+        const res = await fetch('/api/backup/compare', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ semesterId })
+        });
+        const data = await res.json();
+        elBtnCompareBackup.disabled = false;
+        elBtnCompareBackup.innerHTML = '<i data-lucide="arrow-left-right"></i> 比對備份差異 (在終端機顯示)';
+        if (window.lucide) window.lucide.createIcons();
+
+        if (data.success) {
+          if (elCompareLogBox) {
+            elCompareLogBox.textContent = data.reportText;
+          }
+          if (elCompareModal) {
+            elCompareModal.classList.add('show');
+          }
+        } else {
+          showCustomAlert('比對失敗', data.error || '無法執行比對。', 'error');
+        }
+      } catch (err) {
+        elBtnCompareBackup.disabled = false;
+        elBtnCompareBackup.innerHTML = '<i data-lucide="arrow-left-right"></i> 比對備份差異 (在終端機顯示)';
+        if (window.lucide) window.lucide.createIcons();
+        showCustomAlert('連線錯誤', `無法執行比對: ${err.message}`, 'error');
+      }
+    });
+  }
+
+  // Compare Modal Close
+  if (elBtnCloseCompare) {
+    elBtnCloseCompare.addEventListener('click', () => {
+      if (elCompareModal) {
+        elCompareModal.classList.remove('show');
+      }
+    });
+  }
 }
 
 // Populate semesters select options
@@ -704,6 +757,7 @@ function getFilteredFiles() {
   return list.filter(file => {
     if (activeFilter === 'all') return true;
     if (activeFilter === 'video') return file.type === 'video';
+    if (activeFilter === 'not-downloaded') return !file.downloaded;
     
     if (file.type === 'video') return false; // non-videos below
 
@@ -754,6 +808,7 @@ function updateFilterCounts() {
   let videoCount = 0;
   let otherCount = 0;
   let pendingCount = 0;
+  let notDownloadedCount = 0;
 
   currentSemesterData.folders.forEach(folder => {
     if (selectedFolderId !== 'all' && folder.id !== selectedFolderId) return;
@@ -768,12 +823,18 @@ function updateFilterCounts() {
       } else {
         otherCount++;
       }
+      if (!img.downloaded) {
+        notDownloadedCount++;
+      }
     });
 
     // Videos
     folder.videos.forEach(vid => {
       allCount++;
       videoCount++;
+      if (!vid.downloaded) {
+        notDownloadedCount++;
+      }
     });
   });
 
@@ -782,12 +843,14 @@ function updateFilterCounts() {
   const elCountVideo = document.getElementById('count-video');
   const elCountNoJim = document.getElementById('count-no-jim');
   const elCountPending = document.getElementById('count-pending');
+  const elCountNotDownloaded = document.getElementById('count-not-downloaded');
 
   if (elCountAll) elCountAll.textContent = allCount;
   if (elCountJim) elCountJim.textContent = jimCount;
   if (elCountVideo) elCountVideo.textContent = videoCount;
   if (elCountNoJim) elCountNoJim.textContent = otherCount;
   if (elCountPending) elCountPending.textContent = pendingCount;
+  if (elCountNotDownloaded) elCountNotDownloaded.textContent = notDownloadedCount;
 }
 
 // Render Photos Grid
